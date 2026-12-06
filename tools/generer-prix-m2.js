@@ -37,7 +37,9 @@ function page(d) {
   const arr = d.arrondissement;
   const nomArr = `Paris ${ordinal(arr)}`;
   const titre = `Prix au m² à ${nomArr} · ${d.millesime} | Henri Martin Immobilier`;
-  const desc = `Prix au m² à ${nomArr} : ${nb(d.ppm2Median)} €/m² en médiane sur ${nb(d.ventes)} ventes réellement signées en ${d.millesime}. Détail par typologie et par rue, source DVF.`;
+  // Méta : espaces insécables en caractère (U+00A0), jamais l'entité « &nbsp; », que esc() ferait sortir en « &amp;nbsp; » dans Google.
+  const nbT = (n) => nb(n).replace(/&nbsp;/g, "\u00a0");
+  const desc = `Prix au m² à ${nomArr} : ${nbT(d.ppm2Median)} €/m² en médiane sur ${nbT(d.ventes)} ventes réellement signées en ${d.millesime}. Détail par typologie et par rue, source DVF.`;
   const url = `https://henrimartinimmobilier.com/prix-m2-paris-${arr}.html`;
 
   const lignesPieces = d.parPieces.map((p) => `
@@ -74,6 +76,7 @@ function page(d) {
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${url}">
 <meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://lh3.googleusercontent.com/d/1eDaY1QRbdmjp-4i_4hlo7K59Imh6-EYW=w1200">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="${esc(titre)}">
 <meta name="twitter:description" content="${esc(desc)}">
