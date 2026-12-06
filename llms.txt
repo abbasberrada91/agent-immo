@@ -1,0 +1,19 @@
+# Henri Martin Immobilier
+
+> Agence immobilière carte T à Paris (58 rue de Monceau, 75008) : vente, location, investissement locatif et estimation gratuite fondée sur les ventes réellement signées (DVF).
+
+## Pages principales
+- [Accueil](https://henrimartinimmobilier.com/): l'agence, ses services, l'estimation gratuite.
+- [Vendre](https://henrimartinimmobilier.com/vendre.html): vendre à Paris, avec ou sans annonce publique, estimation en ligne.
+- [Off market](https://henrimartinimmobilier.com/off-market.html): vendre ou acheter sans annonce publique.
+- [Louer](https://henrimartinimmobilier.com/location.html): les locations disponibles, en direct.
+- [Investir](https://henrimartinimmobilier.com/investir.html): chasse investisseur, rentabilité, gestion.
+- [L'agence](https://henrimartinimmobilier.com/agence.html): l'équipe et sa méthode.
+- [Rejoindre le réseau](https://henrimartinimmobilier.com/rejoindre.html): agents, chasseurs, apporteurs d'affaires.
+
+## Prix au m²
+- [Quartiers](https://henrimartinimmobilier.com/quartiers.html): Auteuil, Passy, Monceau, 15e.
+- Prix au m² par arrondissement de Paris (1er à 20e) et par ville de l'ouest parisien : pages prix-m2-*.html, médianes DVF par typologie et par rue.
+
+## Réseau partenaire
+- [L'OFF, Market Immo](https://loffmarketimmo.com/): le réseau off market qui matche biens et recherches entre professionnels.
