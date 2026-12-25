@@ -181,6 +181,10 @@
   <section class="grid" id="grid">
     <div class="empty" id="loading">Chargement de la sélection…</div>
   </section>
+  <div id="vendus" style="margin-top:56px" hidden>
+    <div class="bar"><h2 class="serif">Déjà vendus</h2></div>
+    <section class="grid" id="vendusGrid"></section>
+  </div>
 </main>
 
 <section class="cta">
@@ -233,13 +237,15 @@
     var photo = hasPhotos
       ? '<img class="photo" src="'+esc(x.photos[0])+'" alt="'+altTxt+'" loading="lazy">'
       : '<div class="photo placeholder">'+lockSvg+'Photos sur demande</div>';
-    var tag = hasPhotos
+    var vendu = x.etat === "Vendu";
+    if(vendu) photo = '<div style="height:24px"></div>';
+    var tag = vendu ? '<span class="tag">Vendu</span>' : hasPhotos
       ? '<span class="tag pub">'+(x.adresse ? esc(x.adresse) : "Adresse sur demande")+'</span>'
       : '<span class="tag">Photos &amp; adresse sur demande</span>';
     var body = '<article class="card">'
       + photo
       + (isReseau ? '<div class="type" style="display:flex;justify-content:space-between;align-items:center"><span>'+(x.type||"Appartement")+'</span><span style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#8a6d3f;border:1px solid currentColor;border-radius:3px;padding:1px 6px">Réseau</span></div>' : '<div class="type">'+(x.type||"Appartement")+'</div>')
-      + '<div class="sect serif">'+(x.secteur||"Paris")+'</div>'
+      + '<div class="sect serif">'+(x.secteur||"Paris").replace(/^Vendu · /,"")+'</div>'
       + (x.prix!=null ? '<div class="price">'+euro(x.prix)+' €</div>' : '')
       + (facts.length ? '<div class="facts">'+facts.join("")+'</div>' : '')
       + tag
@@ -261,7 +267,9 @@
     return fetch(url, ctrl?{signal:ctrl.signal}:{}).finally(function(){if(t)clearTimeout(t);});
   }
   fetchWithTimeout(API,8000).then(function(r){ return r.json(); }).then(function(j){
-    var items = (j && j.items) || [];
+    var tous = (j && j.items) || [];
+    var items = tous.filter(function(x){ return x.etat !== "Vendu"; }), vendus = tous.filter(function(x){ return x.etat === "Vendu"; });
+    if(vendus.length){ document.getElementById("vendus").hidden = false; document.getElementById("vendusGrid").innerHTML = vendus.map(card).join(""); }
     document.getElementById("kpi-count").textContent = items.length;
     document.getElementById("count").textContent = items.length + " bien" + (items.length>1?"s":"");
     if(!items.length){ grid.innerHTML = '<div class="empty">Aucun bien à la vente pour le moment, écrivez-nous, nous vous alertons dès qu\'un bien correspond.</div>'; return; }
