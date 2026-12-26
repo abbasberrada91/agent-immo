@@ -295,7 +295,7 @@ ${JSON.stringify(ld, null, 1)}
   <div class="wrap">
     <div>
       <h3 class="serif">Ces chiffres sont une moyenne. Votre bien, non.</h3>
-      <p>Notre estimation part de ces ventes réelles, puis les ajuste à votre étage, votre exposition, votre plan et l'état de votre immeuble. Gratuite, immédiate, sans laisser vos coordonnées.</p>
+      <p>En ligne, une fourchette indicative, gratuite et immédiate, sans laisser vos coordonnées. L'agence la confirme ensuite selon votre étage, votre exposition, votre plan et l'état de votre immeuble.</p>
     </div>
     <a href="vendre.html#estimation">Estimer mon bien</a>
   </div>
