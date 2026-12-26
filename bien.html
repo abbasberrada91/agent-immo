@@ -197,7 +197,8 @@
   fetchWithTimeout(API + "/api/public/bien/" + encodeURIComponent(id), 10000)
     .then(function(r){ return r.json(); })
     .then(function(j){
-      if (!j || !j.ok) { showNotFound(); return; }
+      // pubHenriMartin à false : bien d'un confrère ou non autorisé ici, il n'a pas de fiche sur ce site.
+      if (!j || !j.ok || j.pubHenriMartin === false) { showNotFound(); return; }
       render(j);
     })
     .catch(function(){ showNotFound(); });
@@ -221,7 +222,9 @@
   }
 
   function render(d){
-    var modeLabel = d.mode === "location" ? "Location" : "Vente";
+    // Bien parti : la fiche reste, avec sa mention, sans prix ni formulaire (le serveur refuse déjà la demande).
+    var mention = d.parti ? ({ vendu: "Vendu", loue: "Loué" }[d.parti] || "Plus disponible") : "";
+    var modeLabel = mention || (d.mode === "location" ? "Location" : "Vente");
     var typeLabel = "Appartement";
     var titre = (d.adresse || d.secteur) + " · " + modeLabel + " " + typeLabel + (d.surface ? (" " + d.surface + " m²") : "") + " | Henri Martin Immobilier";
     document.title = titre;
@@ -232,7 +235,7 @@
     // montant different. Gros Caillou : 777 000 au reseau, 758 500 ici. Sans cette ligne la
     // fiche affichait le prix reseau alors que la carte de ventes.html affichait le bon · 
     // 18 500 € d'ecart en un clic (constate par Abbas le 25/08).
-    var prixSite = (d.prixHenriMartin!=null) ? d.prixHenriMartin : d.prix;
+    var prixSite = mention ? null : (d.prixHenriMartin!=null) ? d.prixHenriMartin : d.prix;
     var descMeta = modeLabel+" · "+(d.adresse||d.secteur)+(factsTxt?", "+factsTxt:"")+(prixSite?", "+eurFmt(prixSite)+" €":"")+". Par Henri Martin Immobilier, agence carte T à Paris.";
     if (metaDesc) metaDesc.setAttribute("content", descMeta);
 
@@ -254,7 +257,7 @@
     var gal = buildGallery(d.photos);
     var planHtml = d.planId ? ('<a class="planlink" href="'+API+'/api/bien/'+encodeURIComponent(d.id)+'/plan" target="_blank" rel="noopener">Voir le plan du bien</a>') : '';
     var videoHtml = d.videoId ? ('<div class="sec"><h2>Visite virtuelle</h2><video controls preload="none" poster="'+esc(photoUrl((d.photos||[])[0]))+'" src="'+API+'/api/bien/'+encodeURIComponent(d.id)+'/video"></video></div>') : '';
-    var planVideoNote = (!d.planId && !d.videoId) ? '<p class="pvnote">Plan et visite virtuelle disponibles sur demande auprès de l\'agence.</p>' : '';
+    var planVideoNote = (!mention && !d.planId && !d.videoId) ? '<p class="pvnote">Plan et visite virtuelle disponibles sur demande auprès de l\'agence.</p>' : '';
 
     root.innerHTML =
       '<div class="prehead"><a class="back" href="'+(d.mode==="location"?"location.html":"ventes.html")+'">← Retour à nos biens</a></div>'+
@@ -265,6 +268,7 @@
         '<h1>'+esc(d.adresse||d.secteur)+'</h1>'+
         (addrLine?('<div class="addr">'+esc(addrLine)+'</div>'):'')+
         (prixSite!=null?('<div class="price">'+eurFmt(prixSite)+' €'+(d.mode==="location"?' <small>/ mois</small>':'')+'</div>'):'')+
+        (mention?('<div class="price">'+mention+'</div>'):'')+
         '<div class="filet"></div>'+
       '</div>'+
       statsHtml+
@@ -293,6 +297,10 @@
       '</div>';
 
     wireLightbox(d.photos||[]);
+    if (mention) {
+      document.getElementById("chat-cta").innerHTML = '<h4>Ce bien n\'est plus proposé.</h4><p><a href="ventes.html">Voir nos biens à vendre →</a> · <a href="location.html">à louer →</a></p>';
+      return;
+    }
     wireChat(d.id);
   }
 
