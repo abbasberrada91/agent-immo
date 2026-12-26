@@ -81,8 +81,11 @@
   .cta h3{font-family:var(--serif);font-weight:400;font-size:24px;max-width:22ch}
   .cta p{color:#ADADAD;font-size:14px;margin-top:6px;max-width:46ch}
   .cta a{background:var(--gold);color:var(--ink);text-decoration:none;padding:14px 22px;font-weight:700;font-size:13px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
-  .cta form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  .cta form input{background:rgba(239,239,239,.08);border:1px solid rgba(173,173,173,.35);color:var(--cream);padding:12px 14px;font-size:13.5px;font-family:var(--sans);min-width:150px}
+  .cta form{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(100%,460px)}
+  .cta form button,.cta form .mention{grid-column:1/-1}
+  .cta form .mention{font-size:11.5px;max-width:none}
+  .cta form .mention a{background:none;color:inherit;padding:0;font:inherit;letter-spacing:0;text-transform:none;text-decoration:underline}
+  .cta form input{background:rgba(239,239,239,.08);border:1px solid rgba(173,173,173,.35);color:var(--cream);padding:12px 14px;font-size:13.5px;font-family:var(--sans);min-width:0;width:100%}
   .cta form input::placeholder{color:#888888}
   .cta form input:focus{outline:none;border-color:var(--gold)}
   .cta form button{background:var(--gold);color:var(--ink);border:none;padding:14px 22px;font-weight:700;font-size:13px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;cursor:pointer;font-family:var(--sans)}
@@ -189,13 +192,17 @@
       <h3 class="serif">Un de ces biens vous intéresse ?</h3>
       <p>Déposez votre recherche (secteur, budget), nous vous envoyons les biens qui correspondent, photos et adresse en privé, dès qu'ils sortent.</p>
       <div class="msg ok" id="rechOk">✓ Recherche enregistrée, nous revenons vers vous sous 24 h dès qu'un bien correspond.</div>
-      <div class="msg err" id="rechErr">Merci d'indiquer un secteur et un moyen de vous contacter.</div>
+      <div class="msg err" id="rechErr">Prénom, nom, téléphone, e-mail et secteur sont nécessaires.</div>
     </div>
     <form id="rechForm">
-      <input id="rechSecteur" placeholder="Secteur (ex. Paris 16e)" required>
-      <input id="rechBudget" placeholder="Budget max (€)" inputmode="numeric">
-      <input id="rechContact" placeholder="Email ou téléphone" required>
+      <input id="rechPrenom" autocomplete="given-name" placeholder="Prénom" aria-label="Prénom" required>
+      <input id="rechNom" autocomplete="family-name" placeholder="Nom" aria-label="Nom" required>
+      <input id="rechTel" type="tel" autocomplete="tel" placeholder="Téléphone" aria-label="Téléphone" required>
+      <input id="rechEmail" type="email" autocomplete="email" placeholder="E-mail" aria-label="E-mail" required>
+      <input id="rechSecteur" placeholder="Secteur (ex. Paris 16e)" aria-label="Secteur" required>
+      <input id="rechBudget" placeholder="Budget max (€)" aria-label="Budget max (€)" inputmode="numeric">
       <button id="rechBtn" type="submit">Déposer ma recherche</button>
+      <p class="mention">Vos informations servent à confronter votre recherche aux biens du réseau et à vous prévenir. Vos critères circulent sans votre identité ; vos coordonnées ne sont transmises à un professionnel qu'une fois une visite convenue. <a href="https://loffmarketimmo.com/confidentialite" target="_blank" rel="noopener">Confidentialité</a></p>
     </form>
   </div>
 </section>
@@ -291,12 +298,13 @@
     e.preventDefault();
     var secteur=(document.getElementById("rechSecteur")||{}).value.trim();
     var budget=(document.getElementById("rechBudget")||{}).value.trim();
-    var contact=(document.getElementById("rechContact")||{}).value.trim();
+    var prenom=document.getElementById("rechPrenom").value.trim(), nom=document.getElementById("rechNom").value.trim();
+    var tel=document.getElementById("rechTel").value.trim(), email=document.getElementById("rechEmail").value.trim();
     ok.style.display="none"; err.style.display="none";
-    if(!secteur || !contact){ err.style.display="block"; return; }
+    if(!prenom || !nom || !tel || !email || !secteur){ err.textContent="Prénom, nom, téléphone, e-mail et secteur sont nécessaires."; err.style.display="block"; return; }
     btn.disabled=true; btn.textContent="Envoi…";
     fetch("https://loffmarketimmo.com/api/site/alerte-acheteur",{method:"POST",headers:{"content-type":"application/json"},
-      body:JSON.stringify({secteur:secteur,budget:budget,contact:contact,source:"henrimartinimmobilier.com/ventes"})})
+      body:JSON.stringify({quoi:"achat",prenom:prenom,nom:nom,tel:tel,email:email,secteur:secteur,budget:budget,source:"henrimartinimmobilier.com/ventes"})})
       .then(function(r){ return r.json().catch(function(){ return {}; }); })
       .then(function(j){
         if(j && j.ok===false){
