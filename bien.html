@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/favicon.svg">
 <title>Bien à Paris · Henri Martin Immobilier</title>
-<meta name="description" content="Fiche détaillée d'un bien Henri Martin Immobilier à Paris, photos, prix, surface. Contact anonyme, sans laisser vos coordonnées." />
+<meta name="description" content="Fiche détaillée d'un bien Henri Martin Immobilier à Paris, photos, prix, surface. Posez votre question ou demandez une visite." />
 <meta name="robots" content="noindex,follow">
 <!-- noindex volontaire : cette page miroir dépend d'un fetch JS côté client (id en query
      string, pas d'URL propre par bien), l'URL indexable et canonique reste
@@ -113,7 +113,7 @@
   .cm.them{background:#EDEDED;align-self:flex-start}
   .cm.them b{color:var(--gold)}
   .cm.sys{background:none;border:1px dashed var(--rule);color:var(--mut);font-style:italic;align-self:center;max-width:100%}
-  .chat-actions{display:none;flex-wrap:wrap;gap:8px;justify-content:center;max-width:420px;margin:0 auto 10px}
+  .chat-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:420px;margin:0 auto 10px}
   .ghostbtn{background:none;color:var(--ink);border:1px solid var(--ink);padding:9px 14px;font-family:"SF Mono","Courier New",monospace;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
   .ghostbtn:hover{border-color:var(--gold);color:var(--gold)}
   .loading,.notfound{padding:80px 22px;text-align:center;color:var(--mut)}
@@ -275,15 +275,18 @@
       '</div>'+
       '<div class="cta" id="chat-cta">'+
         '<h4>Cette annonce vous intéresse ?</h4>'+
-        '<p class="chat-hint">Posez vos questions ou demandez une visite, <b>sans laisser vos coordonnées</b>. Vous ne les transmettez que si une visite s\'organise.</p>'+
+        '<p class="chat-hint">Posez votre question ou demandez une visite : nous vous répondons sous 24 h.</p>'+
         '<div class="chatlog" id="chat-log" style="display:none"></div>'+
-        '<form id="cf"><textarea id="cf-msg" placeholder="Votre question ou demande (anonyme)…" required></textarea><button type="submit">Envoyer, anonyme →</button></form>'+
-        '<div class="chat-actions" id="chat-actions" style="display:none">'+
-          '<button type="button" class="ghostbtn" id="cf-visit-btn">📅 Organiser la visite, transmettre mes coordonnées</button>'+
-          '<button type="button" class="ghostbtn" id="cf-notify-btn">🔔 Être prévenu d\'une réponse</button>'+
-        '</div>'+
-        '<form id="cf-visit" style="display:none"><input id="cfv-name" placeholder="Votre nom" required><input id="cfv-phone" placeholder="Votre téléphone" required><button type="submit">Transmettre à l\'agence →</button></form>'+
-        '<form id="cf-notify" style="display:none"><input id="cfn-contact" placeholder="Email ou téléphone (jamais communiqué à des tiers)" required><button type="submit">Me prévenir →</button></form>'+
+        '<form id="cf" novalidate>'+
+          '<div id="cf-id">'+
+            '<input id="cf-name" autocomplete="name" placeholder="Votre nom" aria-label="Votre nom" required>'+
+            '<input id="cf-phone" type="tel" autocomplete="tel" placeholder="Votre téléphone" aria-label="Votre téléphone" required>'+
+            '<input id="cf-email" type="email" autocomplete="email" placeholder="Votre e-mail" aria-label="Votre e-mail" required>'+
+          '</div>'+
+          '<textarea id="cf-msg" placeholder="Votre question" aria-label="Votre question"></textarea>'+
+          '<div class="chat-actions"><button type="submit">Poser ma question</button>'+
+          '<button type="button" class="ghostbtn" id="cf-visit-btn">Demander une visite</button></div>'+
+        '</form>'+
         '<div class="cta-msg" id="cf-out"></div>'+
       '</div>'+
       '<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo agrandie">'+
@@ -329,21 +332,23 @@
     var BID = encodeURIComponent(bienId);
     var KEY = "pubchat_" + BID;
     var out = document.getElementById("cf-out"), log = document.getElementById("chat-log");
-    var acts = document.getElementById("chat-actions");
+    var idBox = document.getElementById("cf-id"), identifie = false;
     try {
       var qs = new URLSearchParams(location.search);
       if (qs.get("conv")) localStorage.setItem(KEY, qs.get("conv"));
     } catch(e){}
     function token(){ try{ return localStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
     function render(d){
-      if (!d || !d.messages || !d.messages.length) return;
-      log.style.display = "block"; acts.style.display = "flex";
+      if (!d) return;
+      identifie = !!d.hasContact;
+      idBox.style.display = identifie ? "none" : "block";
+      if (!d.messages || !d.messages.length) return;
+      log.style.display = "block";
       log.innerHTML = d.messages.map(function(m){
         return '<div class="cm '+(m.isSystem?'sys':(m.me?'me':'them'))+'"><b>'+esc(m.from)+'</b><br>'+esc(m.body)+'</div>';
       }).join("");
       log.scrollTop = log.scrollHeight;
       if (d.status==="visit_requested") document.getElementById("cf-visit-btn").style.display = "none";
-      if (d.hasContact) document.getElementById("cf-notify-btn").style.display = "none";
       document.getElementById("cf-msg").placeholder = "Votre message…";
     }
     function refresh(){
@@ -353,43 +358,39 @@
     }
     refresh();
     setInterval(refresh, 25000);
-    document.getElementById("cf").addEventListener("submit", function(e){
-      e.preventDefault();
-      var btn = e.target.querySelector("button"), msg = document.getElementById("cf-msg").value.trim();
-      if (!msg) return;
+    // Le serveur refuse un premier message sans nom, téléphone et e-mail (règle du 26/09).
+    function envoyer(msg, btn, apres){
+      var c = {name: document.getElementById("cf-name").value.trim(), phone: document.getElementById("cf-phone").value.trim(), email: document.getElementById("cf-email").value.trim()};
+      if (!identifie && (!c.name || !c.phone || !c.email)) { out.textContent = "Nom, téléphone et e-mail sont nécessaires."; return; }
+      var corps = {message: msg, token: token()};
+      if (!identifie) { corps.name = c.name; corps.phone = c.phone; corps.email = c.email; }
       btn.disabled = true; out.textContent = "";
-      fetch(API+"/api/bien/"+BID+"/chat", {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({message: msg, token: token()})})
+      fetch(API+"/api/bien/"+BID+"/chat", {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(corps)})
         .then(function(r){return r.json();})
         .then(function(j){
           btn.disabled = false;
-          if (j && j.ok) { try{ localStorage.setItem(KEY, j.token); }catch(e){} document.getElementById("cf-msg").value = ""; refresh(); }
-          else { out.textContent = (j && j.error) || "Échec, réessayez."; }
+          if (!j || !j.ok) { out.textContent = (j && j.error) || "Échec, réessayez."; return; }
+          try{ localStorage.setItem(KEY, j.token); }catch(e){}
+          document.getElementById("cf-msg").value = ""; identifie = true; idBox.style.display = "none";
+          if (apres) apres(j.token, c); else { out.textContent = "Message envoyé, nous vous répondons sous 24 h."; refresh(); }
         }).catch(function(){ btn.disabled = false; out.textContent = "Erreur réseau, réessayez."; });
-    });
-    document.getElementById("cf-visit-btn").onclick = function(){ var f=document.getElementById("cf-visit"); f.style.display = f.style.display==="none"?"block":"none"; };
-    document.getElementById("cf-notify-btn").onclick = function(){ var f=document.getElementById("cf-notify"); f.style.display = f.style.display==="none"?"block":"none"; };
-    document.getElementById("cf-visit").addEventListener("submit", function(e){
+    }
+    document.getElementById("cf").addEventListener("submit", function(e){
       e.preventDefault();
-      var name = document.getElementById("cfv-name").value.trim(), phone = document.getElementById("cfv-phone").value.trim();
-      if (!name || !phone) { out.textContent = "Nom et téléphone requis."; return; }
-      fetch(API+"/api/bien/"+BID+"/chat/identity", {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({token: token(), name: name, phone: phone})})
-        .then(function(r){return r.json();})
-        .then(function(j){
-          if (j && j.ok) { e.target.style.display = "none"; out.textContent = "Coordonnées transmises, nous vous confirmons le créneau très vite."; refresh(); }
-          else { out.textContent = (j && j.error) || "Échec, réessayez."; }
-        }).catch(function(){ out.textContent = "Erreur réseau, réessayez."; });
+      var msg = document.getElementById("cf-msg").value.trim();
+      if (!msg) { out.textContent = "Écrivez votre question."; return; }
+      envoyer(msg, e.target.querySelector("button[type=submit]"));
     });
-    document.getElementById("cf-notify").addEventListener("submit", function(e){
-      e.preventDefault();
-      var c = document.getElementById("cfn-contact").value.trim();
-      if (!c) return;
-      fetch(API+"/api/bien/"+BID+"/chat/contact", {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({token: token(), contact: c})})
-        .then(function(r){return r.json();})
-        .then(function(j){
-          if (j && j.ok) { e.target.style.display = "none"; out.textContent = "Noté, vous serez prévenu en cas de réponse."; }
-          else { out.textContent = (j && j.error) || "Échec, réessayez."; }
-        }).catch(function(){ out.textContent = "Erreur réseau, réessayez."; });
-    });
+    document.getElementById("cf-visit-btn").onclick = function(){
+      envoyer(document.getElementById("cf-msg").value.trim() || "Je souhaite visiter ce bien.", this, function(jeton, c){
+        fetch(API+"/api/bien/"+BID+"/chat/identity", {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({token: jeton, name: c.name, phone: c.phone})})
+          .then(function(r){return r.json();})
+          .then(function(j){
+            out.textContent = j && j.ok ? "Demande de visite transmise, nous vous confirmons le créneau sous 24 h." : ((j && j.error) || "Échec, réessayez.");
+            refresh();
+          }).catch(function(){ out.textContent = "Erreur réseau, réessayez."; });
+      });
+    };
   }
 })();
 </script>
